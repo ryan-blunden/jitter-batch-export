@@ -1,0 +1,11 @@
+node_modules/
+.auth/
+.claude/
+.codex/
+.playwright-cli/
+downloads/
+.DS_Store
+*.log
+*.mp4
+playwright-report/
+test-results/
