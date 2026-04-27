@@ -1,16 +1,29 @@
 {
   "name": "jitter-batch-export",
-  "private": true,
+  "version": "0.1.3",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ryan-blunden/jitter-batch-export.git"
+  },
+  "bin": {
+    "jitter-batch-export": "./dist/cli.js"
+  },
   "scripts": {
+    "build": "tsc -p tsconfig.json",
     "auth": "tsx src/auth.ts",
     "auth:clear": "tsx src/auth-clear.ts",
     "export": "tsx src/export-direct-scenes.ts",
     "export:headed": "tsx src/export-direct-scenes.ts --headed",
     "cleanup": "tsx src/cleanup-cli.ts",
+    "prepack": "npm run build",
     "browsers:install": "playwright install chromium",
     "browsers:install:deps": "playwright install --with-deps chromium"
   },
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "dependencies": {
     "playwright": "1.59.1"
   },
@@ -21,5 +34,9 @@
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "UNLICENSED"
 }

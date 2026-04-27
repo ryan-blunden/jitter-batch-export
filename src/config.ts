@@ -1,7 +1,9 @@
 import os from 'node:os';
 import path from 'node:path';
 
-export const PLAYWRIGHT_ROOT = path.resolve(process.cwd());
+export const PLAYWRIGHT_ROOT = process.env.JITTER_PLAYWRIGHT_ROOT?.trim()
+  ? path.resolve(process.env.JITTER_PLAYWRIGHT_ROOT.trim())
+  : path.join(os.homedir(), '.jitter-batch-export');
 export const AUTH_STATE_PATH = path.join(
   PLAYWRIGHT_ROOT,
   '.auth',
@@ -36,6 +38,27 @@ export function resolveJitterUrl(input: {
   }
 
   throw new Error('Set JITTER_FILE_URL or JITTER_FILE_ID before running the export.');
+}
+
+export function parseBooleanEnv(value: string | undefined, defaultValue: boolean) {
+  if (value === undefined) {
+    return defaultValue;
+  }
+
+  const normalized = value.trim().toLowerCase();
+  if (!normalized) {
+    return defaultValue;
+  }
+
+  if (['1', 'true', 'yes', 'on'].includes(normalized)) {
+    return true;
+  }
+
+  if (['0', 'false', 'no', 'off'].includes(normalized)) {
+    return false;
+  }
+
+  return defaultValue;
 }
 
 export function sanitizeFileName(value: string): string {

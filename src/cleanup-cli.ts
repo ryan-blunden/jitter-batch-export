@@ -1,6 +1,10 @@
+#!/usr/bin/env node
+
+import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { cleanupStaleProcesses } from './cleanup.js';
 
-async function main() {
+export async function runCleanup() {
   const killed = await cleanupStaleProcesses();
   if (killed === 0) {
     console.log('No exporter or Playwright browser processes found.');
@@ -10,7 +14,17 @@ async function main() {
   console.log(`Killed ${killed} exporter/browser process(es).`);
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+function isEntryPoint() {
+  const scriptPath = process.argv[1];
+  if (!scriptPath) return false;
+
+  const resolvedScriptPath = fs.realpathSync(scriptPath);
+  return import.meta.url === pathToFileURL(resolvedScriptPath).href;
+}
+
+if (isEntryPoint()) {
+  runCleanup().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

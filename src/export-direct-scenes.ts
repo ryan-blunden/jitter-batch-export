@@ -1,6 +1,9 @@
+#!/usr/bin/env node
+
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 import { chromium, type BrowserContext, type Page } from 'playwright';
 import {
   AUTH_STATE_PATH,
@@ -10,6 +13,7 @@ import {
   SCENE_TIMEOUT_MS,
   TARGET_FPS,
   escapeRegExp,
+  parseBooleanEnv,
   resolveJitterUrl,
   sanitizeFileName,
 } from './config.js';
@@ -18,7 +22,8 @@ import { cleanupStaleProcesses } from './cleanup.js';
 type CliOptions = {
   fileId?: string;
   fileUrl?: string;
-  headless: boolean;
+  headless?: boolean;
+  headed?: boolean;
 };
 
 type ProjectNode = {
@@ -59,7 +64,8 @@ function parseFlags(argv: string[]) {
     fileId: getValue('--file-id'),
     fileUrl: getValue('--file-url'),
     positional,
-    headless: argv.includes('--headless'),
+    headless: argv.includes('--headless') ? true : undefined,
+    headed: argv.includes('--headed') ? true : undefined,
   };
 }
 
@@ -310,8 +316,8 @@ async function exportArtboard(
   await exportPage.close().catch(() => undefined);
 }
 
-async function main() {
-  const flags = parseFlags(process.argv.slice(2));
+export async function runExport(argv: string[] = process.argv.slice(2)) {
+  const flags = parseFlags(argv);
   ensureDownloadDir();
 
   if (!authStateExists()) {
@@ -339,7 +345,11 @@ async function main() {
 
   console.log(`Using target URL: ${targetUrl}`);
 
-  const browser = await chromium.launch({ headless: flags.headless });
+  const headless =
+    flags.headless ??
+    (flags.headed === true ? false : parseBooleanEnv(process.env.JITTER_HEADLESS, true));
+
+  const browser = await chromium.launch({ headless });
   const context = await browser.newContext({
     acceptDownloads: true,
     storageState: AUTH_STATE_PATH,
@@ -411,14 +421,24 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  if (
-    error instanceof Error &&
-    (/Target page, context or browser has been closed/.test(error.message) ||
-      /net::ERR_ABORTED/.test(error.message))
-  ) {
-    return;
-  }
-  console.error(error);
-  process.exitCode = 1;
-});
+function isEntryPoint() {
+  const scriptPath = process.argv[1];
+  if (!scriptPath) return false;
+
+  const resolvedScriptPath = fs.realpathSync(scriptPath);
+  return import.meta.url === pathToFileURL(resolvedScriptPath).href;
+}
+
+if (isEntryPoint()) {
+  runExport().catch((error) => {
+    if (
+      error instanceof Error &&
+      (/Target page, context or browser has been closed/.test(error.message) ||
+        /net::ERR_ABORTED/.test(error.message))
+    ) {
+      return;
+    }
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

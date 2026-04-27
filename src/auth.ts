@@ -1,6 +1,9 @@
+#!/usr/bin/env node
+
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
+import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import {
   AUTH_STATE_PATH,
@@ -57,8 +60,8 @@ async function promptForTargetUrl() {
   }
 }
 
-async function main() {
-  const options = parseFlags(process.argv.slice(2));
+export async function runAuth(argv: string[] = process.argv.slice(2)) {
+  const options = parseFlags(argv);
   fs.mkdirSync(path.dirname(AUTH_STATE_PATH), { recursive: true });
 
   let targetUrl: string;
@@ -99,7 +102,17 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+function isEntryPoint() {
+  const scriptPath = process.argv[1];
+  if (!scriptPath) return false;
+
+  const resolvedScriptPath = fs.realpathSync(scriptPath);
+  return import.meta.url === pathToFileURL(resolvedScriptPath).href;
+}
+
+if (isEntryPoint()) {
+  runAuth().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
