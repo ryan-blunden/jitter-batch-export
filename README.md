@@ -71,3 +71,4 @@ JITTER_HEADLESS=false JITTER_EXPORT_SIZE=4K JITTER_FPS=30 jitter-batch-export ht
 - The published npm package is built from `dist/` in CI.
 - Releases use npm trusted publishing from GitHub Actions, so no long-lived npm token is stored in the repo.
 - Before the first release, configure the package as a trusted publisher on npmjs.com for the `ryan-blunden/jitter-batch-export` repository and the `publish-npm.yml` workflow.
+- To push a release tag from the current `package.json` version, run `npm run release`.
